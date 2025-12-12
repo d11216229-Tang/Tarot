@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>塔羅抽牌小工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .disclaimer {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 5px;
+        }
+
+        .disclaimer strong {
+            color: #856404;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #5a67d8;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .question-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: #5a67d8;
+        }
+
+        .collapsible {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .collapsible:hover {
+            background: #e9ecef;
+        }
+
+        .collapsible::before {
+            content: "▶ ";
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .collapsible.active::before {
+            transform: rotate(90deg);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: #f8f9fa;
+            border-radius: 0 0 8px 8px;
+            padding: 0 12px;
+        }
+
+        .collapsible-content.active {
+            max-height: 500px;
+            padding: 12px;
+        }
+
+        .guidance-list {
+            list-style: none;
+            padding-left: 10px;
+        }
+
+        .guidance-list li {
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .guidance-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .guidance-list.bad li::before {
+            content: "✗";
+            color: #dc3545;
+        }
+
+        .warning-message {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 5px;
+            color: #721c24;
+            display: none;
+        }
+
+        .warning-message.show {
+            display: block;
+        }
+
+        .settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .setting-item label {
+            font-weight: 500;
+        }
+
+        .setting-item select,
+        .setting-item input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .setting-item select {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+
+        .setting-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 20px;
+            flex: 1;
+            min-width: 250px;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.02);
+        }
+
+        .card.reversed {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+        }
+
+        .card-position {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .card-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .card-meta {
+            font-size: 0.9em;
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+
+        .card-orientation {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .card-orientation.upright {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .card-orientation.reversed {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .card-meaning {
+            font-size: 1em;
+            color: #2d3748;
+            line-height: 1.6;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .cards-container {
+                flex-direction: column;
+            }
+
+            .card {
+                max-width: 100%;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 塔羅抽牌小工具</h1>
+            <p>探索內在智慧，照亮前行之路</p>
+        </div>
+
+        <div class="content">
+            <!-- 免責聲明 -->
+            <div class="disclaimer">
+                <strong>⚠️ 免責聲明：</strong>本工具僅供自我探索與娛樂參考，不構成醫療、法律、投資或任何專業建議。塔羅牌旨在提供自我反思的角度，而非預測確定未來。
+            </div>
+
+            <!-- 提問區 -->
+            <div class="section">
+                <div class="section-title">📝 你的問題</div>
+                <textarea id="questionInput" class="question-input" placeholder="在此輸入你想探索的問題或主題..."></textarea>
+                
+                <div class="collapsible" id="guidanceToggle">提問建議（點擊展開）</div>
+                <div class="collapsible-content" id="guidanceContent">
+                    <p><strong>💚 適合的問題（開放式、行動導向）：</strong></p>
+                    <ul class="guidance-list">
+                        <li>我目前在這段關係中最需要調整的是什麼？</li>
+                        <li>面對這份工作，我下一步可以怎麼做？</li>
+                        <li>在這個情況中，我可以學習到什麼？</li>
+                        <li>什麼樣的態度能幫助我度過當前的挑戰？</li>
+                    </ul>
+                    <p style="margin-top: 15px;"><strong>❤️ 不建議的問題（封閉式、預測式）：</strong></p>
+                    <ul class="guidance-list bad">
+                        <li>我會不會得某種病？（醫療診斷）</li>
+                        <li>我何時會死？（生死預測）</li>
+                        <li>這張彩券會中嗎？（賭博）</li>
+                        <li>他手機裡有誰？（侵犯隱私）</li>
+                        <li>我們一定會在一起嗎？（絕對化預測）</li>
+                    </ul>
+                </div>
+
+                <div class="warning-message" id="warningMessage">
+                    <strong>⚠️ 提醒：</strong>你的問題可能涉及不適合塔羅占卜的主題。建議將問題改為開放式的探索，例如：「我可以如何...」、「什麼能幫助我...」。
+                </div>
+            </div>
+
+            <!-- 設定區 -->
+            <div class="section">
+                <div class="section-title">⚙️ 設定</div>
+                <div class="settings">
+                    <div class="setting-item">
+                        <label for="spreadSelect">牌陣：</label>
+                        <select id="spreadSelect">
+                            <option value="single">單張牌</option>
+                            <option value="three">三張牌（過去/現在/未來）</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label for="reversedToggle">
+                            <input type="checkbox" id="reversedToggle" checked>
+                            啟用逆位
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作區 -->
+            <div class="actions">
+                <button class="btn btn-primary" id="drawButton">🎴 抽牌</button>
+                <button class="btn btn-secondary" id="resetButton">🔄 重新開始</button>
+            </div>
+
+            <!-- 結果區 -->
+            <div class="results" id="results">
+                <div class="section-title">✨ 你的牌卡</div>
+                <div class="cards-container" id="cardsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 塔羅牌牌庫資料
+        const deck = [
+            // 大阿爾克那 (Major Arcana) - 22 張
+            {
+                id: "major-0",
+                arcana: "major",
+                number: 0,
+                name: "愚者",
+                suit: null,
+                upright: "新旅程、保持開放與好奇，允許自己嘗試。這是開始的時刻，帶著信任踏出第一步。",
+                reversed: "衝動或缺乏計畫，先停一下再出發。確認方向後再行動會更穩妥。"
+            },
+            {
+                id: "major-1",
+                arcana: "major",
+                number: 1,
+                name: "魔術師",
+                suit: null,
+                upright: "擁有實現目標的資源與能力，善用你的天賦與工具。專注意圖，將想法化為行動。",
+                reversed: "資源分散或缺乏專注，重新整理你的優先順序。避免操縱或不誠實的手段。"
+            },
+            {
+                id: "major-2",
+                arcana: "major",
+                number: 2,
+                name: "女祭司",
+                suit: null,
+                upright: "傾聽內在直覺與潛意識智慧，答案在靜默中浮現。信任你的第六感。",
+                reversed: "忽略直覺或過度理性分析，試著平衡理智與感受。內在的聲音需要被聆聽。"
+            },
+            {
+                id: "major-3",
+                arcana: "major",
+                number: 3,
+                name: "皇后",
+                suit: null,
+                upright: "豐盛、滋養與創造力的展現，允許自己享受並創造美好。給予與接受愛的能量。",
+                reversed: "過度付出或忽略自我照顧，記得先照顧好自己。避免依賴或控制他人。"
+            },
+            {
+                id: "major-4",
+                arcana: "major",
+                number: 4,
+                name: "皇帝",
+                suit: null,
+                upright: "建立秩序與結構，以穩定的領導力前進。設定明確界限並堅守原則。",
+                reversed: "過度控制或僵化，適度放鬆會帶來更好結果。避免獨裁或缺乏彈性。"
+            },
+            {
+                id: "major-5",
+                arcana: "major",
+                number: 5,
+                name: "教皇",
+                suit: null,
+                upright: "尋求傳統智慧與指導，學習既有的知識系統。遵循信念與價值觀行事。",
+                reversed: "質疑權威或打破傳統，找到屬於自己的道路。避免盲目服從或教條主義。"
+            },
+            {
+                id: "major-6",
+                arcana: "major",
+                number: 6,
+                name: "戀人",
+                suit: null,
+                upright: "重要的選擇與連結，傾聽內心真實的渴望。和諧的關係建立在真誠之上。",
+                reversed: "價值觀衝突或不平衡的關係，重新檢視你的選擇。避免為他人而活。"
+            },
+            {
+                id: "major-7",
+                arcana: "major",
+                number: 7,
+                name: "戰車",
+                suit: null,
+                upright: "意志力與決心帶來勝利，保持專注向目標前進。掌控方向並勇往直前。",
+                reversed: "失去方向或內在衝突，重新調整你的路線。避免魯莽或缺乏計畫的行動。"
+            },
+            {
+                id: "major-8",
+                arcana: "major",
+                number: 8,
+                name: "力量",
+                suit: null,
+                upright: "以溫柔與耐心掌控局面，真正的力量來自內在。勇氣與慈悲並行。",
+                reversed: "自我懷疑或失控，重拾對自己的信心。避免用蠻力或強硬的方式處理。"
+            },
+            {
+                id: "major-9",
+                arcana: "major",
+                number: 9,
+                name: "隱者",
+                suit: null,
+                upright: "內在探索與獨處的智慧，給自己時間沈澱與反思。光在內在等待被發現。",
+                reversed: "過度孤立或逃避人群，適度的連結是健康的。避免固執或過度內省。"
+            },
+            {
+                id: "major-10",
+                arcana: "major",
+                number: 10,
+                name: "命運之輪",
+                suit: null,
+                upright: "生命的循環與轉變，接受改變並順應流動。幸運的轉折點即將到來。",
+                reversed: "抗拒改變或運氣不佳，試著在變化中找到機會。記住一切都是暫時的。"
+            },
+            {
+                id: "major-11",
+                arcana: "major",
+                number: 11,
+                name: "正義",
+                suit: null,
+                upright: "公平、真相與因果法則，誠實面對並承擔責任。決策時保持客觀與平衡。",
+                reversed: "不公或偏見，重新檢視是否有失衡之處。避免自我欺騙或逃避後果。"
+            },
+            {
+                id: "major-12",
+                arcana: "major",
+                number: 12,
+                name: "倒吊人",
+                suit: null,
+                upright: "換個角度看待事物，暫時的停頓是為了更深的領悟。放下掌控，順其自然。",
+                reversed: "無意義的犧牲或拖延，停止等待並採取行動。避免受害者心態。"
+            },
+            {
+                id: "major-13",
+                arcana: "major",
+                number: 13,
+                name: "死神",
+                suit: null,
+                upright: "轉化與結束，舊的模式必須離開以迎接新生。這是必要的蛻變過程。",
+                reversed: "抗拒結束或停滯不前，試著放手讓轉變發生。避免執著於已逝去的事物。"
+            },
+            {
+                id: "major-14",
+                arcana: "major",
+                number: 14,
+                name: "節制",
+                suit: null,
+                upright: "平衡、調和與耐心，中庸之道帶來最佳結果。整合不同面向以達成和諧。",
+                reversed: "失衡或極端，找回生活中的平衡點。避免過度或不足的狀態。"
+            },
+            {
+                id: "major-15",
+                arcana: "major",
+                number: 15,
+                name: "惡魔",
+                suit: null,
+                upright: "檢視束縛與執著，認清物質或慾望的陷阱。你擁有解放自己的鑰匙。",
+                reversed: "掙脫枷鎖或面對陰影，開始釋放不健康的依賴。覺察帶來自由。"
+            },
+            {
+                id: "major-16",
+                arcana: "major",
+                number: 16,
+                name: "塔",
+                suit: null,
+                upright: "突然的改變與舊結構的崩塌，雖然震撼但能清除不穩固的基礎。重建的契機。",
+                reversed: "避免災難或延遲的改變，主動處理不穩定的情況。抗拒只會延長痛苦。"
+            },
+            {
+                id: "major-17",
+                arcana: "major",
+                number: 17,
+                name: "星星",
+                suit: null,
+                upright: "希望、療癒與靈感，相信美好的未來。保持信念並向願景前進。",
+                reversed: "失去信心或絕望，重新連結內在的希望。星光依然存在，只是暫時被遮蔽。"
+            },
+            {
+                id: "major-18",
+                arcana: "major",
+                number: 18,
+                name: "月亮",
+                suit: null,
+                upright: "面對恐懼與幻象，信任直覺穿越迷霧。潛意識的訊息需要被理解。",
+                reversed: "困惑逐漸消散或面對真相，釋放不理性的恐懼。清晰即將到來。"
+            },
+            {
+                id: "major-19",
+                arcana: "major",
+                number: 19,
+                name: "太陽",
+                suit: null,
+                upright: "喜悅、成功與活力，享受生命的光明面。真實的你值得被看見與慶祝。",
+                reversed: "過度樂觀或短暫的陰霾，調整期望並保持現實感。快樂很快就會回來。"
+            },
+            {
+                id: "major-20",
+                arcana: "major",
+                number: 20,
+                name: "審判",
+                suit: null,
+                upright: "覺醒、更新與呼喚，回應內在的召喚並做出改變。過去的經驗帶來智慧。",
+                reversed: "自我批判或逃避評估，溫和地反思而非嚴厲批判。原諒自己與他人。"
+            },
+            {
+                id: "major-21",
+                arcana: "major",
+                number: 21,
+                name: "世界",
+                suit: null,
+                upright: "完成、圓滿與成就，慶祝這個里程碑。準備迎接下一個循環的開始。",
+                reversed: "未完成或缺乏成就感，檢視還需要什麼才能完整。避免追求完美主義。"
+            },
+
+            // 小阿爾克那 - 權杖 (Wands) - 14 張
+            {
+                id: "minor-wands-1",
+                arcana: "minor",
+                number: 1,
+                name: "權杖一",
+                suit: "wands",
+                upright: "創意的火花與新計畫，熱情地開始新的冒險。抓住靈感並採取行動。",
+                reversed: "缺乏方向或延遲開始，重新點燃你的熱情。避免空想而不行動。"
+            },
+            {
+                id: "minor-wands-2",
+                arcana: "minor",
+                number: 2,
+                name: "權杖二",
+                suit: "wands",
+                upright: "計畫與展望未來，在兩個選項間思考。勇敢地走出舒適圈探索可能性。",
+                reversed: "猶豫不決或害怕改變，做出選擇並向前邁進。過度規劃會錯過機會。"
+            },
+            {
+                id: "minor-wands-3",
+                arcana: "minor",
+                number: 3,
+                name: "權杖三",
+                suit: "wands",
+                upright: "擴展視野與長遠規劃，你的努力開始看到成果。保持遠見並持續前進。",
+                reversed: "缺乏遠見或遇到阻礙，重新評估你的策略。避免過度等待而不行動。"
+            },
+            {
+                id: "minor-wands-4",
+                arcana: "minor",
+                number: 4,
+                name: "權杖四",
+                suit: "wands",
+                upright: "慶祝與和諧的時刻，享受穩定與社群的支持。感恩當下的成就。",
+                reversed: "不穩定或缺乏歸屬感，尋找真正讓你感到連結的地方。避免表面的慶祝。"
+            },
+            {
+                id: "minor-wands-5",
+                arcana: "minor",
+                number: 5,
+                name: "權杖五",
+                suit: "wands",
+                upright: "競爭與衝突，保持冷靜並找到建設性的方式表達。這是成長的機會。",
+                reversed: "避免衝突或內在矛盾，誠實面對分歧。尋求共識而非對抗。"
+            },
+            {
+                id: "minor-wands-6",
+                arcana: "minor",
+                number: 6,
+                name: "權杖六",
+                suit: "wands",
+                upright: "勝利與認可，你的努力得到肯定。自信地接受成功並分享喜悅。",
+                reversed: "缺乏認可或自我懷疑，重建自信並肯定自己。避免過度依賴外界認同。"
+            },
+            {
+                id: "minor-wands-7",
+                arcana: "minor",
+                number: 7,
+                name: "權杖七",
+                suit: "wands",
+                upright: "捍衛立場與堅持信念，勇敢地面對挑戰。保護你所珍視的事物。",
+                reversed: "感到被壓倒或放棄堅持，重新評估什麼真正值得捍衛。選擇你的戰場。"
+            },
+            {
+                id: "minor-wands-8",
+                arcana: "minor",
+                number: 8,
+                name: "權杖八",
+                suit: "wands",
+                upright: "快速的進展與行動，事情正在加速發展。保持專注並順應動能。",
+                reversed: "延遲或失去動力，重新啟動進度。避免急躁而忽略細節。"
+            },
+            {
+                id: "minor-wands-9",
+                arcana: "minor",
+                number: 9,
+                name: "權杖九",
+                suit: "wands",
+                upright: "韌性與防禦，儘管疲憊仍要堅持。你比想像中更強大。",
+                reversed: "過度防禦或精疲力竭，允許自己休息。放下過度的警戒。"
+            },
+            {
+                id: "minor-wands-10",
+                arcana: "minor",
+                number: 10,
+                name: "權杖十",
+                suit: "wands",
+                upright: "承擔過多責任感到負擔，學習委派並減輕重量。並非所有事都要自己扛。",
+                reversed: "放下負擔或拒絕承擔，設定健康的界限。避免殉道者心態。"
+            },
+            {
+                id: "minor-wands-11",
+                arcana: "minor",
+                number: 11,
+                name: "權杖侍者",
+                suit: "wands",
+                upright: "充滿熱情的訊息與新機會，以好奇心探索。保持開放與冒險精神。",
+                reversed: "缺乏熱情或分心，重新連結你的興趣。避免不切實際的幻想。"
+            },
+            {
+                id: "minor-wands-12",
+                arcana: "minor",
+                number: 12,
+                name: "權杖騎士",
+                suit: "wands",
+                upright: "充滿活力與冒險精神，勇敢追求目標。行動帶來改變。",
+                reversed: "魯莽或缺乏耐心，在行動前先思考。避免衝動的決定。"
+            },
+            {
+                id: "minor-wands-13",
+                arcana: "minor",
+                number: 13,
+                name: "權杖皇后",
+                suit: "wands",
+                upright: "自信、魅力與領導力，真實地表達自己。溫暖地啟發他人。",
+                reversed: "自我中心或缺乏自信，平衡給予與接受。重拾內在的火焰。"
+            },
+            {
+                id: "minor-wands-14",
+                arcana: "minor",
+                number: 14,
+                name: "權杖國王",
+                suit: "wands",
+                upright: "有遠見的領導者，以熱情帶領團隊。果斷且充滿活力地行動。",
+                reversed: "專橫或缺乏方向，溫和地引導而非控制。重新找到你的願景。"
+            },
+
+            // 小阿爾克那 - 聖杯 (Cups) - 14 張
+            {
+                id: "minor-cups-1",
+                arcana: "minor",
+                number: 1,
+                name: "聖杯一",
+                suit: "cups",
+                upright: "情感的開端與滋養，允許自己感受並表達。新的愛或創意靈感湧現。",
+                reversed: "情感壓抑或過度防衛，練習溫柔地打開。釋放情緒的阻塞。"
+            },
+            {
+                id: "minor-cups-2",
+                arcana: "minor",
+                number: 2,
+                name: "聖杯二",
+                suit: "cups",
+                upright: "和諧的連結與夥伴關係，真誠的情感交流。平等與互相尊重的關係。",
+                reversed: "關係失衡或誤解，重新建立溝通。避免共依存或忽略自我。"
+            },
+            {
+                id: "minor-cups-3",
+                arcana: "minor",
+                number: 3,
+                name: "聖杯三",
+                suit: "cups",
+                upright: "慶祝友誼與群體的喜悅，與他人分享快樂。感恩生命中的連結。",
+                reversed: "社交過度或關係表面化，尋找真實的連結。避免逃避個人問題。"
+            },
+            {
+                id: "minor-cups-4",
+                arcana: "minor",
+                number: 4,
+                name: "聖杯四",
+                suit: "cups",
+                upright: "冷漠或不滿足，重新評估什麼真正重要。新的機會需要你的注意。",
+                reversed: "重拾熱情或接受新機會，走出情緒的停滯。允許改變進入。"
+            },
+            {
+                id: "minor-cups-5",
+                arcana: "minor",
+                number: 5,
+                name: "聖杯五",
+                suit: "cups",
+                upright: "失望與悲傷，允許自己哀悼。記得還有未被看見的祝福等待你。",
+                reversed: "從失落中恢復或接受幫助，向前看而非沈溺於過去。療癒正在發生。"
+            },
+            {
+                id: "minor-cups-6",
+                arcana: "minor",
+                number: 6,
+                name: "聖杯六",
+                suit: "cups",
+                upright: "懷舊與童年回憶，從過去汲取智慧與溫暖。簡單的快樂最珍貴。",
+                reversed: "活在過去或理想化記憶，回到當下並創造新的美好。放下不再適合的舊模式。"
+            },
+            {
+                id: "minor-cups-7",
+                arcana: "minor",
+                number: 7,
+                name: "聖杯七",
+                suit: "cups",
+                upright: "太多選擇或幻想，保持清醒並面對現實。專注於真正可行的選項。",
+                reversed: "困惑消散或做出選擇，採取實際行動。避免自我欺騙。"
+            },
+            {
+                id: "minor-cups-8",
+                arcana: "minor",
+                number: 8,
+                name: "聖杯八",
+                suit: "cups",
+                upright: "離開不再滋養的情境，勇敢追尋更深的意義。成長需要放手。",
+                reversed: "害怕離開或逃避改變，誠實面對是否該繼續。停滯比改變更痛苦。"
+            },
+            {
+                id: "minor-cups-9",
+                arcana: "minor",
+                number: 9,
+                name: "聖杯九",
+                suit: "cups",
+                upright: "願望實現與情感滿足，享受當下的豐盛。感恩帶來更多喜悅。",
+                reversed: "貪婪或不滿足，重新定義什麼是真正的滿足。避免物質主義的陷阱。"
+            },
+            {
+                id: "minor-cups-10",
+                arcana: "minor",
+                number: 10,
+                name: "聖杯十",
+                suit: "cups",
+                upright: "家庭幸福與情感圓滿，珍惜愛的連結。和諧的關係帶來祝福。",
+                reversed: "家庭衝突或價值觀分歧，尋找共同點並修復關係。重建連結需要努力。"
+            },
+            {
+                id: "minor-cups-11",
+                arcana: "minor",
+                number: 11,
+                name: "聖杯侍者",
+                suit: "cups",
+                upright: "創意的靈感與情感訊息，保持敏感與開放。直覺的洞察正在浮現。",
+                reversed: "情緒不成熟或過度敏感，學習情緒的界限。避免情緒化反應。"
+            },
+            {
+                id: "minor-cups-12",
+                arcana: "minor",
+                number: 12,
+                name: "聖杯騎士",
+                suit: "cups",
+                upright: "浪漫與理想主義，追隨你的心。真誠的情感表達帶來連結。",
+                reversed: "不切實際或情緒化，平衡理想與現實。避免逃避責任。"
+            },
+            {
+                id: "minor-cups-13",
+                arcana: "minor",
+                number: 13,
+                name: "聖杯皇后",
+                suit: "cups",
+                upright: "情感智慧與同理心，以愛滋養自己與他人。直覺與慈悲引導你。",
+                reversed: "情感依賴或界限模糊，先照顧好自己的情緒。避免犧牲自我。"
+            },
+            {
+                id: "minor-cups-14",
+                arcana: "minor",
+                number: 14,
+                name: "聖杯國王",
+                suit: "cups",
+                upright: "情感成熟與平衡，以智慧處理感受。冷靜中帶著溫暖地領導。",
+                reversed: "情緒壓抑或操控，誠實表達感受。避免用情感控制他人。"
+            },
+
+            // 小阿爾克那 - 寶劍 (Swords) - 14 張
+            {
+                id: "minor-swords-1",
+                arcana: "minor",
+                number: 1,
+                name: "寶劍一",
+                suit: "swords",
+                upright: "清晰的思維與突破，真相帶來解放。誠實面對並以智慧行動。",
+                reversed: "困惑或誤用智力，尋求更多資訊再決定。避免過度分析或殘酷的誠實。"
+            },
+            {
+                id: "minor-swords-2",
+                arcana: "minor",
+                number: 2,
+                name: "寶劍二",
+                suit: "swords",
+                upright: "艱難的選擇與內在衝突，給自己時間思考。平衡是關鍵。",
+                reversed: "決策的僵局打破或做出選擇，停止逃避並面對。過度拖延只會增加痛苦。"
+            },
+            {
+                id: "minor-swords-3",
+                arcana: "minor",
+                number: 3,
+                name: "寶劍三",
+                suit: "swords",
+                upright: "心碎與痛苦，允許自己哀傷。療癒需要時間，但會到來。",
+                reversed: "從痛苦中恢復或釋放悲傷，原諒並向前邁進。避免沈溺於受害者角色。"
+            },
+            {
+                id: "minor-swords-4",
+                arcana: "minor",
+                number: 4,
+                name: "寶劍四",
+                suit: "swords",
+                upright: "休息與恢復，給自己喘息的空間。暫停是為了更好地前進。",
+                reversed: "過度休息或逃避，是時候重新參與生活。避免孤立自己。"
+            },
+            {
+                id: "minor-swords-5",
+                arcana: "minor",
+                number: 5,
+                name: "寶劍五",
+                suit: "swords",
+                upright: "衝突與失敗感，檢視動機並選擇有意義的戰鬥。不是所有戰爭都值得打。",
+                reversed: "從衝突中學習或放下怨恨，尋求和解而非報復。原諒帶來自由。"
+            },
+            {
+                id: "minor-swords-6",
+                arcana: "minor",
+                number: 6,
+                name: "寶劍六",
+                suit: "swords",
+                upright: "過渡與前進，離開困難的情境。平靜的水域在前方等待。",
+                reversed: "抗拒改變或攜帶過去的包袱，放下才能輕鬆前行。面對未解決的問題。"
+            },
+            {
+                id: "minor-swords-7",
+                arcana: "minor",
+                number: 7,
+                name: "寶劍七",
+                suit: "swords",
+                upright: "策略與謹慎行事，但避免欺騙。誠實比狡猾更有力量。",
+                reversed: "秘密揭露或放棄欺瞞，真相帶來自由。面對自己的不誠實。"
+            },
+            {
+                id: "minor-swords-8",
+                arcana: "minor",
+                number: 8,
+                name: "寶劍八",
+                suit: "swords",
+                upright: "感到被困或自我限制，你擁有的自由比想像中更多。改變視角即可解放。",
+                reversed: "掙脫束縛或釋放恐懼，採取行動改變處境。你並非真的無助。"
+            },
+            {
+                id: "minor-swords-9",
+                arcana: "minor",
+                number: 9,
+                name: "寶劍九",
+                suit: "swords",
+                upright: "焦慮與擔憂，大多數恐懼並非真實。尋求支持並面對想法。",
+                reversed: "焦慮減輕或尋求幫助，釋放恐懼並重拾安寧。療癒正在發生。"
+            },
+            {
+                id: "minor-swords-10",
+                arcana: "minor",
+                number: 10,
+                name: "寶劍十",
+                suit: "swords",
+                upright: "結束與痛苦的終點，黑暗過後是新的開始。最糟的已經過去。",
+                reversed: "從危機中恢復或延長痛苦，選擇放手並重生。抗拒只會延長苦難。"
+            },
+            {
+                id: "minor-swords-11",
+                arcana: "minor",
+                number: 11,
+                name: "寶劍侍者",
+                suit: "swords",
+                upright: "好奇心與敏銳的觀察，保持警覺並尋求真相。學習新的思維方式。",
+                reversed: "八卦或缺乏專注，避免傳播不實訊息。培養批判性思維。"
+            },
+            {
+                id: "minor-swords-12",
+                arcana: "minor",
+                number: 12,
+                name: "寶劍騎士",
+                suit: "swords",
+                upright: "果斷的行動與追求真理，以智慧與勇氣前進。但避免魯莽。",
+                reversed: "衝動或侵略性，在行動前先思考。避免不必要的衝突。"
+            },
+            {
+                id: "minor-swords-13",
+                arcana: "minor",
+                number: 13,
+                name: "寶劍皇后",
+                suit: "swords",
+                upright: "獨立思考與清晰溝通，以智慧與公正行事。真相勝於虛假的和諧。",
+                reversed: "冷酷或過度批判，溫柔地表達真相。平衡理性與同理心。"
+            },
+            {
+                id: "minor-swords-14",
+                arcana: "minor",
+                number: 14,
+                name: "寶劍國王",
+                suit: "swords",
+                upright: "智力領導與公正決策，以邏輯與道德引導。清晰的思維帶來正確的行動。",
+                reversed: "專制或缺乏同理，平衡理性與情感。避免冷酷無情的判斷。"
+            },
+
+            // 小阿爾克那 - 錢幣 (Pentacles) - 14 張
+            {
+                id: "minor-pentacles-1",
+                arcana: "minor",
+                number: 1,
+                name: "錢幣一",
+                suit: "pentacles",
+                upright: "新的機會與物質開端，務實地建立基礎。豐盛的種子正在發芽。",
+                reversed: "錯失機會或缺乏計畫，重新評估你的資源。避免過度物質主義。"
+            },
+            {
+                id: "minor-pentacles-2",
+                arcana: "minor",
+                number: 2,
+                name: "錢幣二",
+                suit: "pentacles",
+                upright: "平衡多項責任，靈活適應變化。優先順序需要調整。",
+                reversed: "失去平衡或過度承諾，簡化生活並專注重要事項。學會說不。"
+            },
+            {
+                id: "minor-pentacles-3",
+                arcana: "minor",
+                number: 3,
+                name: "錢幣三",
+                suit: "pentacles",
+                upright: "團隊合作與技能展現，你的努力得到認可。協作帶來更好的結果。",
+                reversed: "缺乏合作或技能不足，尋求幫助或學習新技能。避免單打獨鬥。"
+            },
+            {
+                id: "minor-pentacles-4",
+                arcana: "minor",
+                number: 4,
+                name: "錢幣四",
+                suit: "pentacles",
+                upright: "過度執著或安全感需求，適度控制即可。放鬆對物質的緊握。",
+                reversed: "釋放執著或學習分享，慷慨帶來更多。信任宇宙的供應。"
+            },
+            {
+                id: "minor-pentacles-5",
+                arcana: "minor",
+                number: 5,
+                name: "錢幣五",
+                suit: "pentacles",
+                upright: "財務困難或孤立感，尋求幫助而非獨自承擔。支持總是存在的。",
+                reversed: "從困境中恢復或接受幫助，改善正在發生。保持希望並採取行動。"
+            },
+            {
+                id: "minor-pentacles-6",
+                arcana: "minor",
+                number: 6,
+                name: "錢幣六",
+                suit: "pentacles",
+                upright: "慷慨與公平交換，給予與接受的平衡。分享資源帶來和諧。",
+                reversed: "不平等或單向付出，重新建立平衡的關係。避免控制性的給予。"
+            },
+            {
+                id: "minor-pentacles-7",
+                arcana: "minor",
+                number: 7,
+                name: "錢幣七",
+                suit: "pentacles",
+                upright: "評估進度與耐心等待，努力需要時間開花結果。持續投資在重要的事物上。",
+                reversed: "缺乏進展或不耐煩，調整策略或堅持下去。避免過早放棄。"
+            },
+            {
+                id: "minor-pentacles-8",
+                arcana: "minor",
+                number: 8,
+                name: "錢幣八",
+                suit: "pentacles",
+                upright: "專注於技能發展，努力與精進帶來成就。投資在自我成長上。",
+                reversed: "缺乏專注或完美主義，平衡品質與效率。避免過度執著細節。"
+            },
+            {
+                id: "minor-pentacles-9",
+                arcana: "minor",
+                number: 9,
+                name: "錢幣九",
+                suit: "pentacles",
+                upright: "獨立與自給自足，享受努力的成果。物質與精神的豐盛同樣重要。",
+                reversed: "過度依賴或孤獨，尋找平衡的連結。真正的豐盛包含關係。"
+            },
+            {
+                id: "minor-pentacles-10",
+                arcana: "minor",
+                number: 10,
+                name: "錢幣十",
+                suit: "pentacles",
+                upright: "財富、傳承與家族，長期的穩定與安全感。分享豐盛與下一代。",
+                reversed: "財務損失或家族衝突，重新定義什麼是真正的財富。物質不等於幸福。"
+            },
+            {
+                id: "minor-pentacles-11",
+                arcana: "minor",
+                number: 11,
+                name: "錢幣侍者",
+                suit: "pentacles",
+                upright: "學習新技能的機會，務實地開始。小步驟累積成大成就。",
+                reversed: "缺乏專注或拖延，開始行動而非只是計畫。避免不切實際的期待。"
+            },
+            {
+                id: "minor-pentacles-12",
+                arcana: "minor",
+                number: 12,
+                name: "錢幣騎士",
+                suit: "pentacles",
+                upright: "可靠與堅持，穩定地朝目標前進。耐心與責任感帶來成功。",
+                reversed: "停滯或過度謹慎，適度的風險是必要的。避免完美主義阻礙進展。"
+            },
+            {
+                id: "minor-pentacles-13",
+                arcana: "minor",
+                number: 13,
+                name: "錢幣皇后",
+                suit: "pentacles",
+                upright: "滋養與務實的照顧，創造舒適與安全的環境。豐盛來自於愛的給予。",
+                reversed: "過度工作或忽略自我，平衡給予與接受。先照顧好自己。"
+            },
+            {
+                id: "minor-pentacles-14",
+                arcana: "minor",
+                number: 14,
+                name: "錢幣國王",
+                suit: "pentacles",
+                upright: "財務穩定與實際成就，以智慧管理資源。可靠的領導帶來繁榮。",
+                reversed: "貪婪或過度控制，重新檢視價值觀。真正的財富包含慷慨。"
+            }
+        ];
+
+        // 禁問關鍵字
+        const forbiddenKeywords = [
+            '癌', '生病', '診斷', '手術', '懷孕', '死亡', '死',
+            '彩券', '賭', '賭博', '下注', '樂透',
+            '手機', '偷看', '跟誰', '外遇證據',
+            '一定會', '會不會', '到底會'
+        ];
+
+        // DOM 元素
+        const questionInput = document.getElementById('questionInput');
+        const guidanceToggle = document.getElementById('guidanceToggle');
+        const guidanceContent = document.getElementById('guidanceContent');
+        const warningMessage = document.getElementById('warningMessage');
+        const spreadSelect = document.getElementById('spreadSelect');
+        const reversedToggle = document.getElementById('reversedToggle');
+        const drawButton = document.getElementById('drawButton');
+        const resetButton = document.getElementById('resetButton');
+        const results = document.getElementById('results');
+        const cardsContainer = document.getElementById('cardsContainer');
+
+        // 摺疊功能
+        guidanceToggle.addEventListener('click', () => {
+            guidanceToggle.classList.toggle('active');
+            guidanceContent.classList.toggle('active');
+        });
+
+        // 檢查禁問關鍵字
+        questionInput.addEventListener('input', () => {
+            const question = questionInput.value;
+            const hasForbiddenWord = forbiddenKeywords.some(keyword => question.includes(keyword));
+            
+            if (hasForbiddenWord) {
+                warningMessage.classList.add('show');
+            } else {
+                warningMessage.classList.remove('show');
+            }
+        });
+
+        // Fisher-Yates 洗牌演算法
+        function shuffleDeck(deckArray) {
+            const shuffled = [...deckArray];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // 抽牌功能
+        function drawCards(count, allowReversed) {
+            const shuffled = shuffleDeck(deck);
+            const drawn = shuffled.slice(0, count);
+            
+            return drawn.map(card => {
+                const isReversed = allowReversed && Math.random() < 0.5;
+                return {
+                    ...card,
+                    orientation: isReversed ? 'reversed' : 'upright',
+                    meaning: isReversed ? card.reversed : card.upright
+                };
+            });
+        }
+
+        // 顯示牌卡
+        function displayCards(cards, spread) {
+            cardsContainer.innerHTML = '';
+            
+            const positions = spread === 'three' ? ['過去', '現在', '未來'] : [''];
+            
+            cards.forEach((card, index) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = `card ${card.orientation}`;
+                
+                const suitText = card.suit ? ` - ${getSuitName(card.suit)}` : '';
+                const arcanaText = card.arcana === 'major' ? '大阿爾克那' : '小阿爾克那';
+                const positionText = positions[index] ? `<div class="card-position">${positions[index]}</div>` : '';
+                
+                cardDiv.innerHTML = `
+                    ${positionText}
+                    <div class="card-name">${card.name}</div>
+                    <div class="card-meta">${arcanaText}${suitText}</div>
+                    <div class="card-orientation ${card.orientation}">
+                        ${card.orientation === 'upright' ? '正位 ⬆' : '逆位 ⬇'}
+                    </div>
+                    <div class="card-meaning">${card.meaning}</div>
+                `;
+                
+                cardsContainer.appendChild(cardDiv);
+            });
+            
+            results.classList.add('show');
+        }
+
+        // 花色名稱轉換
+        function getSuitName(suit) {
+            const suitNames = {
+                'wands': '權杖',
+                'cups': '聖杯',
+                'swords': '寶劍',
+                'pentacles': '錢幣'
+            };
+            return suitNames[suit] || suit;
+        }
+
+        // 抽牌按鈕
+        drawButton.addEventListener('click', () => {
+            const spread = spreadSelect.value;
+            const allowReversed = reversedToggle.checked;
+            const cardCount = spread === 'single' ? 1 : 3;
+            
+            const drawnCards = drawCards(cardCount, allowReversed);
+            displayCards(drawnCards, spread);
+            
+            // 平滑滾動到結果
+            setTimeout(() => {
+                results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        });
+
+        // 重新開始按鈕
+        resetButton.addEventListener('click', () => {
+            questionInput.value = '';
+            results.classList.remove('show');
+            cardsContainer.innerHTML = '';
+            warningMessage.classList.remove('show');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    </script>
+</body>
+</html>
